@@ -171,6 +171,7 @@ export default async function DistributionsPage({
                         </ActionButton>
                         <ActionButton
                           action={deleteDistributionAction.bind(null, tenant)}
+                          destructive
                           values={{ id: run.id }}
                           confirm={t("form.confirm")}
                         >

@@ -14,6 +14,8 @@ import {
   listCategories,
   listPeriods,
   reopenPeriodAction,
+  deleteAccountAction,
+  deleteCategoryAction,
   toggleAccountAction,
   renameCategoryAction,
   toggleCategoryAction,
@@ -116,6 +118,16 @@ export default async function FinanceSetupPage({ params }: PageProps<"/[tenant]/
                     >
                       {a.archived ? t("finance.unarchive") : t("finance.archive")}
                     </ActionButton>
+                    <ActionButton
+                      action={deleteAccountAction.bind(null, tenant)}
+                      values={{ id: a.id }}
+                      variant="ghost"
+                      destructive
+                      confirm={t("rows.deleteAccount", { name: a.name })}
+                      confirmBody={t("rows.deleteAccountBody")}
+                    >
+                      {t("rows.delete")}
+                    </ActionButton>
                   </TableCell>
                 ) : null}
               </TableRow>
@@ -178,6 +190,19 @@ export default async function FinanceSetupPage({ params }: PageProps<"/[tenant]/
                   size="xs"
                 >
                   {c.archived ? t("finance.unarchive") : t("finance.archive")}
+                </ActionButton>
+              ) : null}
+              {canWrite ? (
+                <ActionButton
+                  action={deleteCategoryAction.bind(null, tenant)}
+                  values={{ id: c.id }}
+                  variant="ghost"
+                  size="xs"
+                  destructive
+                  confirm={t("rows.deleteCategory", { name: c.name })}
+                  confirmBody={t("rows.deleteCategoryBody")}
+                >
+                  {t("rows.delete")}
                 </ActionButton>
               ) : null}
             </li>

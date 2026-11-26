@@ -92,6 +92,7 @@ export default async function OnboardingTemplatesPage({ params }: PageProps<"/[t
                   </FormDialog>
                   <ActionButton
                     action={deleteTemplateAction.bind(null, tenant)}
+                    destructive
                     values={{ id: tp.id }}
                     variant="ghost"
                     confirm={t("onboarding.deleteTemplateConfirm")}

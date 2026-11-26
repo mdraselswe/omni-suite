@@ -3,6 +3,7 @@ import { FilterBar, FilterSearch, FilterSelect, param } from "@/components/data/
 import { formatters } from "@/components/data/format";
 import { NoResults } from "@/components/data/no-results";
 import { Pagination } from "@/components/data/pagination";
+import { RowActions } from "@/components/data/row-actions";
 import { StatusBadge } from "@/components/data/status-badge";
 import { CustomFieldInputs } from "@/components/form/custom-field-inputs";
 import { Field, TextAreaField, TextField } from "@/components/form/field";
@@ -10,7 +11,7 @@ import { FormDialog } from "@/components/form/form-dialog";
 import { EmptyState, Section } from "@/components/layout/page";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { createClientAction, importClientsAction, pageClients } from "@/features/clients";
+import { createClientAction, deleteClientAction, importClientsAction, pageClients } from "@/features/clients";
 import { t } from "@/i18n";
 import { tenantHref } from "@/lib/href";
 import { keepSize, parsePage } from "@/lib/pagination";
@@ -111,6 +112,9 @@ export default async function ClientsPage({ params, searchParams }: PageProps<"/
               <TableHead className="hidden md:table-cell">{t("form.email.label")}</TableHead>
               <TableHead className="hidden sm:table-cell">{t("form.status")}</TableHead>
               <TableHead className="text-right">{t("clients.balance")}</TableHead>
+              <TableHead className="w-10">
+                <span className="sr-only">{t("rows.actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -130,6 +134,35 @@ export default async function ClientsPage({ params, searchParams }: PageProps<"/
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {c.balanceMinor > 0n ? f.money(c.balanceMinor) : "—"}
+                </TableCell>
+                <TableCell className="text-right">
+                  <RowActions
+                    label={t("rows.menu", { name: c.name })}
+                    items={[
+                      {
+                        kind: "link",
+                        label: t("rows.view"),
+                        href: tenantHref(tenant, `clients/${c.id}`),
+                        icon: "view",
+                      },
+                      canWrite && {
+                        kind: "link",
+                        label: t("rows.edit"),
+                        href: tenantHref(tenant, `clients/${c.id}/?edit=1`),
+                        icon: "edit",
+                      },
+                      canWrite && {
+                        kind: "action",
+                        label: t("rows.delete"),
+                        action: deleteClientAction.bind(null, tenant),
+                        values: { id: c.id },
+                        icon: "delete",
+                        destructive: true,
+                        confirm: t("rows.deleteClient", { name: c.name }),
+                        confirmBody: t("rows.deleteClientBody"),
+                      },
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             ))}

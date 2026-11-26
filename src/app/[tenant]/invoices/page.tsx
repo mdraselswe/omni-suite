@@ -3,16 +3,19 @@ import { FilterBar, FilterSearch, FilterSelect, param } from "@/components/data/
 import { formatters } from "@/components/data/format";
 import { NoResults } from "@/components/data/no-results";
 import { Pagination } from "@/components/data/pagination";
+import { RowActions } from "@/components/data/row-actions";
 import { StatusBadge } from "@/components/data/status-badge";
 import { EmptyState, Section, StatCard } from "@/components/layout/page";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   countInvoices,
+  deleteInvoiceAction,
   displayStatus,
   invoiceBalance,
   pageInvoices,
   receivables,
+  voidInvoiceAction,
   type InvoiceStatus,
 } from "@/features/invoices";
 import { t } from "@/i18n";
@@ -40,6 +43,7 @@ export default async function InvoicesPage({ params, searchParams }: PageProps<"
   const q = normaliseSearch(param(sp, "q"));
   const page = parsePage(sp);
   const path = tenantHref(tenant, "invoices");
+  const canWrite = hasPermission(ctx, "invoices.write");
   const database = db();
   const [found, owed, clients, drafts] = await Promise.all([
     pageInvoices(database, ctx.tenant.id, { status, clientId, q, today: now }, page),
@@ -101,6 +105,9 @@ export default async function InvoicesPage({ params, searchParams }: PageProps<"
                 <TableHead className="hidden sm:table-cell">{t("form.status")}</TableHead>
                 <TableHead className="hidden text-right lg:table-cell">{t("items.total")}</TableHead>
                 <TableHead className="text-right">{t("invoices.balance")}</TableHead>
+                <TableHead className="w-10">
+                  <span className="sr-only">{t("rows.actions")}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -132,6 +139,51 @@ export default async function InvoicesPage({ params, searchParams }: PageProps<"
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {f.money(balance, inv.currency)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <RowActions
+                        label={t("rows.menu", { name: inv.number })}
+                        items={[
+                          {
+                            kind: "link",
+                            label: t("rows.view"),
+                            href: tenantHref(tenant, `invoices/${inv.id}`),
+                            icon: "view",
+                          },
+                          canWrite &&
+                            inv.status === "draft" && {
+                              kind: "link",
+                              label: t("rows.edit"),
+                              href: tenantHref(tenant, `invoices/${inv.id}/?edit=1`),
+                              icon: "edit",
+                            },
+                          canWrite &&
+                            inv.status === "draft" && {
+                              kind: "action",
+                              label: t("rows.delete"),
+                              action: deleteInvoiceAction.bind(null, tenant),
+                              values: { id: inv.id },
+                              icon: "delete",
+                              destructive: true,
+                              confirm: t("rows.deleteInvoice", { name: inv.number }),
+                              confirmBody: t("rows.deleteInvoiceBody"),
+                            },
+                          canWrite &&
+                            inv.status !== "draft" &&
+                            inv.status !== "void" &&
+                            inv.paidMinor === 0n &&
+                            inv.creditedMinor === 0n && {
+                              kind: "action",
+                              label: t("invoices.void"),
+                              action: voidInvoiceAction.bind(null, tenant),
+                              values: { id: inv.id },
+                              icon: "archive",
+                              destructive: true,
+                              confirm: t("rows.voidInvoice", { name: inv.number }),
+                              confirmBody: t("rows.voidInvoiceBody"),
+                            },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 );

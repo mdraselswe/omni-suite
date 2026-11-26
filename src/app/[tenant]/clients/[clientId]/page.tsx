@@ -6,12 +6,14 @@ import { formatters } from "@/components/data/format";
 import { StatusBadge } from "@/components/data/status-badge";
 import { CustomFieldInputs, CustomFieldValues } from "@/components/form/custom-field-inputs";
 import { SelectField, TextAreaField, TextField } from "@/components/form/field";
+import { ActionButton } from "@/components/form/action-button";
 import { FormDialog } from "@/components/form/form-dialog";
 import { Section } from "@/components/layout/page";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
+  deleteClientAction,
   getClient,
   listTemplates,
   onboardingForClient,
@@ -57,8 +59,12 @@ function ViewAll({ href, total, shown }: { href: Route; total: number; shown: nu
   ) : null;
 }
 
-export default async function ClientPage({ params }: PageProps<"/[tenant]/clients/[clientId]">) {
+export default async function ClientPage({
+  params,
+  searchParams,
+}: PageProps<"/[tenant]/clients/[clientId]">) {
   const { tenant, clientId } = await params;
+  const editing = (await searchParams).edit === "1";
   const { ctx, scope } = await requireTenantPermission(tenant, "clients.read");
   const database = db();
   const client = await getClient(database, ctx, scope, clientId);
@@ -142,6 +148,7 @@ export default async function ClientPage({ params }: PageProps<"/[tenant]/client
               size="sm"
               icon={false}
               wide
+              defaultOpen={editing}
             >
               <input type="hidden" name="id" value={client.id} />
               <TextField name="name" label={t("clients.name")} defaultValue={client.name} required />
@@ -190,6 +197,17 @@ export default async function ClientPage({ params }: PageProps<"/[tenant]/client
               <CustomFieldInputs defs={defs} values={custom} />
               <TextAreaField name="notes" label={t("form.notes")} rows={3} defaultValue={client.notes} />
             </FormDialog>
+          ) : null}
+          {canWrite ? (
+            <ActionButton
+              action={deleteClientAction.bind(null, tenant)}
+              values={{ id: client.id, back: "1" }}
+              variant="destructive"
+              confirm={t("rows.deleteClient", { name: client.name })}
+              confirmBody={t("rows.deleteClientBody")}
+            >
+              {t("rows.delete")}
+            </ActionButton>
           ) : null}
         </div>
       </div>

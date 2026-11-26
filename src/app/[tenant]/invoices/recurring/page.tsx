@@ -153,6 +153,7 @@ export default async function RecurringInvoicesPage({
                           </ActionButton>
                           <ActionButton
                             action={deleteRecurringAction.bind(null, tenant)}
+                            destructive
                             values={{ id: r.id }}
                             confirm={t("invoices.recurringDeleteConfirm")}
                             variant="ghost"

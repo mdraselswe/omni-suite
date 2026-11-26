@@ -24,8 +24,9 @@ import { requireTenantPermission } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { resolvePermissions } from "@/server/rbac/resolve";
 
-export default async function MemberPage({ params }: PageProps<"/[tenant]/team/[memberId]">) {
+export default async function MemberPage({ params, searchParams }: PageProps<"/[tenant]/team/[memberId]">) {
   const { tenant, memberId } = await params;
+  const editing = (await searchParams).edit === "1";
   const { ctx } = await requireTenantPermission(tenant, "members.manage");
   if (!/^[0-9a-f-]{36}$/.test(memberId)) notFound();
   const database = db();
@@ -77,6 +78,7 @@ export default async function MemberPage({ params }: PageProps<"/[tenant]/team/[
           action={updateMemberAction.bind(null, tenant)}
           variant="outline"
           icon={false}
+          defaultOpen={editing}
         >
           <input type="hidden" name="membershipId" value={member.id} />
           <TextField name="title" label={t("team.titleField")} defaultValue={member.title} />
@@ -168,6 +170,7 @@ export default async function MemberPage({ params }: PageProps<"/[tenant]/team/[
                   </div>
                   <ActionButton
                     action={removeOverrideAction.bind(null, tenant)}
+                    destructive
                     values={{ id: o.id }}
                     confirm={t("form.confirm")}
                     variant="ghost"

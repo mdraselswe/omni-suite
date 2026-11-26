@@ -13,6 +13,7 @@ import { storedCustom } from "@/features/clients";
 import { FxRateField, transactionFx } from "@/features/finance";
 import {
   creditable,
+  deleteInvoiceAction,
   displayStatus,
   DocumentLines,
   getInvoice,
@@ -39,7 +40,11 @@ import { accountOptions, categoryOptions, clientOptions } from "@/server/options
 import { customFieldsFor } from "@/server/shared";
 import { hasPermission } from "@/server/tenancy/context";
 
-export default async function InvoicePage({ params }: PageProps<"/[tenant]/invoices/[invoiceId]">) {
+export default async function InvoicePage({
+  params,
+  searchParams,
+}: PageProps<"/[tenant]/invoices/[invoiceId]">) {
+  const editing = (await searchParams).edit === "1";
   const { tenant, invoiceId } = await params;
   const { ctx } = await requireTenantPermission(tenant, "invoices.read");
   const database = db();
@@ -97,6 +102,7 @@ export default async function InvoicePage({ params }: PageProps<"/[tenant]/invoi
                 variant="outline"
                 icon={false}
                 wide
+                defaultOpen={editing}
               >
                 <InvoiceFields
                   clients={clients}
@@ -122,6 +128,17 @@ export default async function InvoicePage({ params }: PageProps<"/[tenant]/invoi
                 confirm={t("form.confirm")}
               >
                 {t("invoices.send")}
+              </ActionButton>
+              <ActionButton
+                action={deleteInvoiceAction.bind(null, tenant)}
+                values={{ id: inv.id, back: "1" }}
+                variant="outline"
+                size="default"
+                destructive
+                confirm={t("rows.deleteInvoice", { name: inv.number })}
+                confirmBody={t("rows.deleteInvoiceBody")}
+              >
+                {t("rows.delete")}
               </ActionButton>
             </>
           ) : null}
@@ -252,7 +269,9 @@ export default async function InvoicePage({ params }: PageProps<"/[tenant]/invoi
               values={{ id: inv.id }}
               variant="ghost"
               size="default"
-              confirm={t("form.confirm")}
+              destructive
+              confirm={t("rows.voidInvoice", { name: inv.number })}
+              confirmBody={t("rows.voidInvoiceBody")}
             >
               {t("invoices.void")}
             </ActionButton>
@@ -427,6 +446,7 @@ export default async function InvoicePage({ params }: PageProps<"/[tenant]/invoi
                       {canWrite && a.kind === "credit_note" && !a.voidedAt && a.refundedMinor === 0n ? (
                         <ActionButton
                           action={voidCreditNoteAction.bind(null, tenant)}
+                          destructive
                           values={{ id: a.id }}
                           variant="ghost"
                           size="sm"

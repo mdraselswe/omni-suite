@@ -69,6 +69,7 @@ export default async function DomainsPage({ params }: PageProps<"/[tenant]/setti
                   ) : null}
                   <ActionButton
                     action={removeDomainAction.bind(null, tenant)}
+                    destructive
                     values={{ id: d.id }}
                     confirm={t("form.confirm")}
                     variant="ghost"

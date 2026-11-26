@@ -17,8 +17,12 @@ import { db } from "@/server/db";
 import { accountOptions, memberOptions } from "@/server/options";
 import { hasPermission } from "@/server/tenancy/context";
 
-export default async function PartnerPage({ params }: PageProps<"/[tenant]/partners/[partnerId]">) {
+export default async function PartnerPage({
+  params,
+  searchParams,
+}: PageProps<"/[tenant]/partners/[partnerId]">) {
   const { tenant, partnerId } = await params;
+  const editing = (await searchParams).edit === "1";
   const { ctx } = await requireTenantPermission(tenant, "partners.read");
   const f = formatters(ctx);
   const now = today(ctx.tenant.settings.timezone);
@@ -56,6 +60,7 @@ export default async function PartnerPage({ params }: PageProps<"/[tenant]/partn
               action={updatePartnerAction.bind(null, tenant)}
               variant="outline"
               icon={false}
+              defaultOpen={editing}
             >
               <input type="hidden" name="id" value={partner.id} />
               <TextField name="name" label={t("partners.name")} defaultValue={partner.name} required />

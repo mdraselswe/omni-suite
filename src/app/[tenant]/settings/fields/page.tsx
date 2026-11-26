@@ -141,6 +141,7 @@ export default async function CustomFieldsPage({ params }: PageProps<"/[tenant]/
                     </FormDialog>
                     <ActionButton
                       action={deleteCustomFieldAction.bind(null, tenant)}
+                      destructive
                       values={{ id: field.id }}
                       confirm={t("form.confirm")}
                       variant="ghost"

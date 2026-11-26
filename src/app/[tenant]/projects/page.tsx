@@ -3,11 +3,18 @@ import { FilterBar, FilterSearch, FilterSelect, param } from "@/components/data/
 import { formatters } from "@/components/data/format";
 import { NoResults } from "@/components/data/no-results";
 import { Pagination } from "@/components/data/pagination";
+import { RowActions } from "@/components/data/row-actions";
 import { StatusBadge } from "@/components/data/status-badge";
 import { FormDialog } from "@/components/form/form-dialog";
 import { EmptyState, Section } from "@/components/layout/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { createProjectAction, listProjectTemplates, pageProjects, ProjectFields } from "@/features/projects";
+import {
+  createProjectAction,
+  deleteProjectAction,
+  listProjectTemplates,
+  pageProjects,
+  ProjectFields,
+} from "@/features/projects";
 import { t } from "@/i18n";
 import { tenantHref } from "@/lib/href";
 import { keepSize, parsePage } from "@/lib/pagination";
@@ -95,6 +102,9 @@ export default async function ProjectsPage({ params, searchParams }: PageProps<"
               <TableHead>{t("form.status")}</TableHead>
               <TableHead className="hidden md:table-cell">{t("projects.due")}</TableHead>
               <TableHead className="hidden md:table-cell">{t("tasks.title")}</TableHead>
+              <TableHead className="w-10">
+                <span className="sr-only">{t("rows.actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -134,6 +144,35 @@ export default async function ProjectsPage({ params, searchParams }: PageProps<"
                         />
                       </div>
                     </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <RowActions
+                      label={t("rows.menu", { name: p.name })}
+                      items={[
+                        {
+                          kind: "link",
+                          label: t("rows.view"),
+                          href: tenantHref(tenant, `projects/${p.id}`),
+                          icon: "view",
+                        },
+                        canWrite && {
+                          kind: "link",
+                          label: t("rows.edit"),
+                          href: tenantHref(tenant, `projects/${p.id}/?edit=1`),
+                          icon: "edit",
+                        },
+                        canWrite && {
+                          kind: "action",
+                          label: t("rows.delete"),
+                          action: deleteProjectAction.bind(null, tenant),
+                          values: { id: p.id },
+                          icon: "delete",
+                          destructive: true,
+                          confirm: t("rows.deleteProject", { name: p.name }),
+                          confirmBody: t("rows.deleteProjectBody"),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               );

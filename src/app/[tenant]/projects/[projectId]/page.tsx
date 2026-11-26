@@ -25,6 +25,7 @@ import {
   setTaskStatusAction,
   TaskStatusSelect,
   unbilledTime,
+  deleteProjectAction,
   updateProjectAction,
   updateTaskAction,
 } from "@/features/projects";
@@ -50,8 +51,12 @@ function customOf(value: Record<string, unknown>): CustomValues {
   return out;
 }
 
-export default async function ProjectPage({ params }: PageProps<"/[tenant]/projects/[projectId]">) {
+export default async function ProjectPage({
+  params,
+  searchParams,
+}: PageProps<"/[tenant]/projects/[projectId]">) {
   const { tenant, projectId } = await params;
+  const editing = (await searchParams).edit === "1";
   const { ctx, scope } = await requireTenantPermission(tenant, "projects.read");
   if (!/^[0-9a-f-]{36}$/.test(projectId)) notFound();
   const database = db();
@@ -158,6 +163,7 @@ export default async function ProjectPage({ params }: PageProps<"/[tenant]/proje
               variant="outline"
               icon={false}
               wide
+              defaultOpen={editing}
             >
               <input type="hidden" name="id" value={project.id} />
               <ProjectFields
@@ -176,6 +182,19 @@ export default async function ProjectPage({ params }: PageProps<"/[tenant]/proje
                 }}
               />
             </FormDialog>
+          ) : null}
+          {canWrite ? (
+            <ActionButton
+              action={deleteProjectAction.bind(null, tenant)}
+              values={{ id: project.id, back: "1" }}
+              variant="ghost"
+              size="default"
+              destructive
+              confirm={t("rows.deleteProject", { name: project.name })}
+              confirmBody={t("rows.deleteProjectBody")}
+            >
+              {t("rows.delete")}
+            </ActionButton>
           ) : null}
         </div>
       </div>
@@ -344,6 +363,7 @@ export default async function ProjectPage({ params }: PageProps<"/[tenant]/proje
                           </FormDialog>
                           <ActionButton
                             action={deleteTaskAction.bind(null, tenant)}
+                            destructive
                             values={{ id: task.id }}
                             confirm={t("form.confirm")}
                             variant="ghost"
@@ -445,6 +465,7 @@ export default async function ProjectPage({ params }: PageProps<"/[tenant]/proje
                       {canUpload ? (
                         <ActionButton
                           action={deleteFileAction.bind(null, tenant)}
+                          destructive
                           values={{ id: file.id }}
                           confirm={t("form.confirm")}
                           variant="ghost"

@@ -3,6 +3,7 @@ import { FilterBar, FilterSearch, param } from "@/components/data/filter-bar";
 import { formatters } from "@/components/data/format";
 import { NoResults } from "@/components/data/no-results";
 import { Pagination } from "@/components/data/pagination";
+import { RowActions } from "@/components/data/row-actions";
 import { StatusBadge } from "@/components/data/status-badge";
 import { FormDialog } from "@/components/form/form-dialog";
 import { EmptyState, Section } from "@/components/layout/page";
@@ -55,7 +56,11 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/[te
           <TableHead>{t("form.name")}</TableHead>
           <TableHead>{t("team.roles")}</TableHead>
           <TableHead className="hidden md:table-cell">{t("team.status")}</TableHead>
-          {canManage ? <TableHead className="w-0" /> : null}
+          {canManage ? (
+            <TableHead className="w-10">
+              <span className="sr-only">{t("rows.actions")}</span>
+            </TableHead>
+          ) : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -64,7 +69,16 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/[te
             <TableCell>
               <div className="grid gap-0.5">
                 <span className="font-medium">
-                  {m.name}
+                  {canManage ? (
+                    <Link
+                      href={tenantHref(tenant, `team/${m.id}`)}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {m.name}
+                    </Link>
+                  ) : (
+                    m.name
+                  )}
                   {m.userId === ctx.user.id ? (
                     <span className="text-muted-foreground"> ({t("team.you")})</span>
                   ) : null}
@@ -95,13 +109,24 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/[te
               />
             </TableCell>
             {canManage ? (
-              <TableCell>
-                <Link
-                  href={tenantHref(tenant, `team/${m.id}`)}
-                  className="text-sm font-medium text-primary hover:underline"
-                >
-                  {t("team.viewDetails")}
-                </Link>
+              <TableCell className="text-right">
+                <RowActions
+                  label={t("rows.menu", { name: m.name })}
+                  items={[
+                    {
+                      kind: "link",
+                      label: t("rows.view"),
+                      href: tenantHref(tenant, `team/${m.id}`),
+                      icon: "view",
+                    },
+                    {
+                      kind: "link",
+                      label: t("rows.edit"),
+                      href: tenantHref(tenant, `team/${m.id}/?edit=1`),
+                      icon: "edit",
+                    },
+                  ]}
+                />
               </TableCell>
             ) : null}
           </TableRow>

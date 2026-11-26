@@ -19,6 +19,7 @@ import {
   boardLeads,
   convertLeadAction,
   createLeadAction,
+  deleteLeadAction,
   LeadImportDialog,
   leadStageTotals,
   moveLeadAction,
@@ -177,6 +178,16 @@ function LeadActions({ row, tenant, stage, stages, members, defs, f, canConvert 
         confirm={archived ? undefined : t("leads.archiveConfirm")}
       >
         {archived ? t("leads.unarchive") : t("leads.archive")}
+      </ActionButton>
+      <ActionButton
+        action={deleteLeadAction.bind(null, tenant)}
+        destructive
+        values={{ id: lead.id }}
+        variant="ghost"
+        confirm={t("rows.deleteLead", { name: lead.name })}
+        confirmBody={t("rows.deleteLeadBody")}
+      >
+        {t("rows.delete")}
       </ActionButton>
     </div>
   );

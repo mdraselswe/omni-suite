@@ -3,10 +3,16 @@ import { FilterBar, FilterSearch, FilterSelect, param } from "@/components/data/
 import { formatters } from "@/components/data/format";
 import { NoResults } from "@/components/data/no-results";
 import { Pagination } from "@/components/data/pagination";
+import { RowActions } from "@/components/data/row-actions";
 import { EmptyState, PageHeader } from "@/components/layout/page";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { pageProposals, proposalDisplayStatus, ProposalStatusBadge } from "@/features/proposals";
+import {
+  deleteProposalAction,
+  pageProposals,
+  proposalDisplayStatus,
+  ProposalStatusBadge,
+} from "@/features/proposals";
 import { t } from "@/i18n";
 import { today } from "@/lib/dates";
 import { tenantHref } from "@/lib/href";
@@ -32,6 +38,7 @@ export default async function ProposalsPage({ params, searchParams }: PageProps<
   const page = parsePage(sp);
   const path = tenantHref(tenant, "proposals");
   const now = today(ctx.tenant.settings.timezone);
+  const canWrite = hasPermission(ctx, "proposals.write");
   const database = db();
   const [found, clients] = await Promise.all([
     pageProposals(database, ctx.tenant.id, { clientId, status, q, today: now }, page),
@@ -76,6 +83,9 @@ export default async function ProposalsPage({ params, searchParams }: PageProps<
               <TableHead className="hidden md:table-cell">{t("team.client")}</TableHead>
               <TableHead className="hidden sm:table-cell">{t("form.status")}</TableHead>
               <TableHead className="text-right">{t("items.total")}</TableHead>
+              <TableHead className="w-10">
+                <span className="sr-only">{t("rows.actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -100,6 +110,37 @@ export default async function ProposalsPage({ params, searchParams }: PageProps<
                   <ProposalStatusBadge status={proposalDisplayStatus(p, now)} />
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{f.money(p.totalMinor, p.currency)}</TableCell>
+                <TableCell className="text-right">
+                  <RowActions
+                    label={t("rows.menu", { name: p.number })}
+                    items={[
+                      {
+                        kind: "link",
+                        label: t("rows.view"),
+                        href: tenantHref(tenant, `proposals/${p.id}`),
+                        icon: "view",
+                      },
+                      canWrite &&
+                        p.status === "draft" && {
+                          kind: "link",
+                          label: t("rows.edit"),
+                          href: tenantHref(tenant, `proposals/${p.id}/?edit=1`),
+                          icon: "edit",
+                        },
+                      canWrite &&
+                        p.status === "draft" && {
+                          kind: "action",
+                          label: t("rows.delete"),
+                          action: deleteProposalAction.bind(null, tenant),
+                          values: { id: p.id },
+                          icon: "delete",
+                          destructive: true,
+                          confirm: t("rows.deleteProposal", { name: p.number }),
+                          confirmBody: t("rows.cantUndo"),
+                        },
+                    ]}
+                  />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

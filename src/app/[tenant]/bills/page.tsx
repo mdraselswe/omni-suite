@@ -4,6 +4,7 @@ import { FilterBar, FilterSearch, FilterSelect, param } from "@/components/data/
 import { formatters } from "@/components/data/format";
 import { NoResults } from "@/components/data/no-results";
 import { Pagination } from "@/components/data/pagination";
+import { RowActions } from "@/components/data/row-actions";
 import { StatusBadge } from "@/components/data/status-badge";
 import { EmptyState, Section, StatCard } from "@/components/layout/page";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -12,9 +13,11 @@ import {
   BILL_FILTERS,
   billBalance,
   billDisplayStatus,
+  deleteBillAction,
   DueText,
   pageBills,
   payables,
+  voidBillAction,
   type BillFilterStatus,
 } from "@/features/bills";
 import { t } from "@/i18n";
@@ -111,6 +114,9 @@ export default async function BillsPage({ params, searchParams }: PageProps<"/[t
                 <TableHead className="hidden sm:table-cell">{t("form.status")}</TableHead>
                 <TableHead className="hidden text-right lg:table-cell">{t("bills.total")}</TableHead>
                 <TableHead className="text-right">{t("bills.balance")}</TableHead>
+                <TableHead className="w-10">
+                  <span className="sr-only">{t("rows.actions")}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -174,6 +180,49 @@ export default async function BillsPage({ params, searchParams }: PageProps<"/[t
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {f.money(balance, bill.currency)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <RowActions
+                        label={t("rows.menu", { name: bill.supplier })}
+                        items={[
+                          {
+                            kind: "link",
+                            label: t("rows.view"),
+                            href: tenantHref(tenant, `bills/${bill.id}`),
+                            icon: "view",
+                          },
+                          canWrite &&
+                            !bill.voidedAt &&
+                            bill.paidMinor === 0n && {
+                              kind: "link",
+                              label: t("rows.edit"),
+                              href: tenantHref(tenant, `bills/${bill.id}/?edit=1`),
+                              icon: "edit",
+                            },
+                          canWrite &&
+                            !bill.voidedAt &&
+                            bill.paidMinor === 0n && {
+                              kind: "action",
+                              label: t("bills.void"),
+                              action: voidBillAction.bind(null, tenant),
+                              values: { id: bill.id },
+                              icon: "archive",
+                              destructive: true,
+                              confirm: t("bills.voidConfirm"),
+                            },
+                          canWrite &&
+                            bill.paidMinor === 0n && {
+                              kind: "action",
+                              label: t("rows.delete"),
+                              action: deleteBillAction.bind(null, tenant),
+                              values: { id: bill.id },
+                              icon: "delete",
+                              destructive: true,
+                              confirm: t("rows.deleteBill", { name: bill.supplier }),
+                              confirmBody: t("rows.deleteBillBody"),
+                            },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 );

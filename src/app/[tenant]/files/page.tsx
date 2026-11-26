@@ -142,6 +142,7 @@ export default async function FilesPage({ params, searchParams }: PageProps<"/[t
                         ) : null}
                         <ActionButton
                           action={deleteFileAction.bind(null, tenant)}
+                          destructive
                           values={{ id: file.id }}
                           confirm={t("form.confirm")}
                           variant="ghost"

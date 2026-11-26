@@ -182,6 +182,41 @@ test.describe("owner", () => {
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(description)).toBeVisible();
   });
+
+  test("a table row's menu edits, and deletes only after confirming", async ({ page }) => {
+    const name = `E2E client ${Date.now()}`;
+    await page.goto("/demo/clients/");
+    await page.getByRole("button", { name: "New client" }).click();
+    const form = page.getByRole("dialog");
+    await form.getByLabel("Business or person", { exact: true }).fill(name);
+    await form.getByRole("button", { name: "Save" }).click();
+    await expect(form).toBeHidden();
+
+    await page.goto(`/demo/clients/?q=${encodeURIComponent(name)}`);
+    const menu = page.getByRole("button", { name: `Actions for ${name}` });
+
+    // Edit opens the detail page with its edit dialog already open.
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    await expect(page.getByRole("dialog", { name })).toBeVisible();
+    await expectAccessible(page);
+
+    await page.goto(`/demo/clients/?q=${encodeURIComponent(name)}`);
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    const ask = page.getByRole("alertdialog", { name: `Delete ${name}?` });
+    await expect(ask).toBeVisible();
+    await expectAccessible(page);
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    await expect(ask).toBeHidden();
+    await expect(page.getByRole("link", { name })).toBeVisible();
+
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    await ask.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByText(`${name} deleted.`)).toBeVisible();
+    await expect(page.getByRole("link", { name })).toBeHidden();
+  });
 });
 
 test.describe("client", () => {

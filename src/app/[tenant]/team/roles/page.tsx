@@ -150,6 +150,7 @@ export default async function RolesPage({ params }: PageProps<"/[tenant]/team/ro
                   ) : (
                     <ActionButton
                       action={deleteRoleAction.bind(null, tenant)}
+                      destructive
                       values={{ roleId: role.id }}
                       confirm={t("form.confirm")}
                       variant="ghost"

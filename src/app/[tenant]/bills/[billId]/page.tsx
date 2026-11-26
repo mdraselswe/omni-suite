@@ -21,6 +21,7 @@ import {
   supplierNames,
   undoBillPaymentAction,
   updateBillAction,
+  deleteBillAction,
   voidBillAction,
 } from "@/features/bills";
 import { FxRateField, transactionFx } from "@/features/finance";
@@ -34,8 +35,9 @@ import { db } from "@/server/db";
 import { accountOptions, categoryOptions } from "@/server/options";
 import { hasPermission } from "@/server/tenancy/context";
 
-export default async function BillPage({ params }: PageProps<"/[tenant]/bills/[billId]">) {
+export default async function BillPage({ params, searchParams }: PageProps<"/[tenant]/bills/[billId]">) {
   const { tenant, billId } = await params;
+  const editing = (await searchParams).edit === "1";
   const { ctx } = await requireTenantPermission(tenant, "bills.read");
   const database = db();
   const row = await getBill(database, ctx.tenant.id, billId);
@@ -128,6 +130,7 @@ export default async function BillPage({ params }: PageProps<"/[tenant]/bills/[b
               variant="outline"
               icon={false}
               wide
+              defaultOpen={editing}
             >
               <BillFields
                 bill={{
@@ -164,9 +167,23 @@ export default async function BillPage({ params }: PageProps<"/[tenant]/bills/[b
               values={{ id: bill.id }}
               variant="ghost"
               size="default"
+              destructive
               confirm={t("bills.voidConfirm")}
             >
               {t("bills.void")}
+            </ActionButton>
+          ) : null}
+          {canWrite && bill.paidMinor === 0n ? (
+            <ActionButton
+              action={deleteBillAction.bind(null, tenant)}
+              values={{ id: bill.id, back: "1" }}
+              variant="ghost"
+              size="default"
+              destructive
+              confirm={t("rows.deleteBill", { name: bill.supplier })}
+              confirmBody={t("rows.deleteBillBody")}
+            >
+              {t("rows.delete")}
             </ActionButton>
           ) : null}
         </div>

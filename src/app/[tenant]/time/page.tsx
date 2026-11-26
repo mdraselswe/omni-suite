@@ -8,7 +8,14 @@ import { FormDialog } from "@/components/form/form-dialog";
 import { EmptyState, PageHeader, Section, StatCard } from "@/components/layout/page";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { deleteTimeAction, listRates, logTimeAction, pageTime, setRateAction } from "@/features/projects";
+import {
+  deleteTimeAction,
+  listRates,
+  logTimeAction,
+  pageTime,
+  setRateAction,
+  updateTimeAction,
+} from "@/features/projects";
 import { t } from "@/i18n";
 import { isIsoDate, monthStart, today } from "@/lib/dates";
 import { tenantHref } from "@/lib/href";
@@ -149,14 +156,50 @@ export default async function TimePage({ params, searchParams }: PageProps<"/[te
                     <TableCell>
                       {!entry.invoiceId &&
                       (writeScope === "all" || entry.membershipId === ctx.membership.id) ? (
-                        <ActionButton
-                          action={deleteTimeAction.bind(null, tenant)}
-                          values={{ id: entry.id }}
-                          confirm={t("form.confirm")}
-                          variant="ghost"
-                        >
-                          {t("time.delete")}
-                        </ActionButton>
+                        <div className="flex justify-end gap-1">
+                          <FormDialog
+                            trigger={t("rows.edit")}
+                            title={t("rows.editTime")}
+                            action={updateTimeAction.bind(null, tenant)}
+                            variant="ghost"
+                            size="sm"
+                            icon={false}
+                          >
+                            <input type="hidden" name="id" value={entry.id} />
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              <TextField
+                                name="date"
+                                label={t("form.date.label")}
+                                type="date"
+                                defaultValue={entry.date}
+                                required
+                              />
+                              <TextField
+                                name="duration"
+                                label={t("time.duration")}
+                                hint={t("time.durationHint")}
+                                defaultValue={`${Math.floor(entry.minutes / 60)}:${String(entry.minutes % 60).padStart(2, "0")}`}
+                                required
+                              />
+                            </div>
+                            <TextField name="note" label={t("time.note")} defaultValue={entry.note} />
+                            <CheckboxField
+                              name="billable"
+                              label={t("time.billable")}
+                              defaultChecked={entry.billable}
+                            />
+                          </FormDialog>
+                          <ActionButton
+                            action={deleteTimeAction.bind(null, tenant)}
+                            values={{ id: entry.id }}
+                            variant="ghost"
+                            destructive
+                            confirm={t("rows.deleteTime")}
+                            confirmBody={t("rows.cantUndo")}
+                          >
+                            {t("time.delete")}
+                          </ActionButton>
+                        </div>
                       ) : null}
                     </TableCell>
                   ) : null}

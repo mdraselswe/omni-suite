@@ -64,6 +64,7 @@ export default async function ProjectTemplatesPage({ params }: PageProps<"/[tena
                   </FormDialog>
                   <ActionButton
                     action={deleteProjectTemplateAction.bind(null, tenant)}
+                    destructive
                     values={{ id: tpl.id }}
                     variant="ghost"
                     confirm={t("projects.deleteTemplateConfirm")}

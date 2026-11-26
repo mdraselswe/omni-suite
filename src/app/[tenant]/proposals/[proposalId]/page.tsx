@@ -32,8 +32,12 @@ import { db } from "@/server/db";
 import { clientOptions } from "@/server/options";
 import { hasPermission } from "@/server/tenancy/context";
 
-export default async function ProposalPage({ params }: PageProps<"/[tenant]/proposals/[proposalId]">) {
+export default async function ProposalPage({
+  params,
+  searchParams,
+}: PageProps<"/[tenant]/proposals/[proposalId]">) {
   const { tenant, proposalId } = await params;
+  const editing = (await searchParams).edit === "1";
   const { ctx } = await requireTenantPermission(tenant, "proposals.read");
   const database = db();
   const row = await getProposal(database, ctx.tenant.id, proposalId);
@@ -76,7 +80,9 @@ export default async function ProposalPage({ params }: PageProps<"/[tenant]/prop
               values={{ id: p.id }}
               variant="outline"
               size="default"
-              confirm={t("proposals.deleteConfirm")}
+              destructive
+              confirm={t("rows.deleteProposal", { name: p.number })}
+              confirmBody={t("rows.cantUndo")}
             >
               {t("form.delete")}
             </ActionButton>
@@ -121,6 +127,7 @@ export default async function ProposalPage({ params }: PageProps<"/[tenant]/prop
                 variant="outline"
                 icon={false}
                 wide
+                defaultOpen={editing}
               >
                 <ProposalFields
                   clients={clients}

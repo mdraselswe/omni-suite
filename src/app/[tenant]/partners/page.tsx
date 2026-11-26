@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RowActions } from "@/components/data/row-actions";
 import { formatters } from "@/components/data/format";
 import { SelectField, TextField } from "@/components/form/field";
 import { FormDialog } from "@/components/form/form-dialog";
@@ -114,6 +115,9 @@ export default async function PartnersPage({ params }: PageProps<"/[tenant]/part
                 <TableHead className="hidden sm:table-cell">{t("partners.joined")}</TableHead>
                 <TableHead className="text-right">{t("partners.capital")}</TableHead>
                 <TableHead className="text-right">{t("partners.ownership")}</TableHead>
+                <TableHead className="w-10">
+                  <span className="sr-only">{t("rows.actions")}</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -131,6 +135,25 @@ export default async function PartnersPage({ params }: PageProps<"/[tenant]/part
                   <TableCell className="hidden sm:table-cell">{f.date(p.joinedOn)}</TableCell>
                   <TableCell className="text-right tabular-nums">{f.money(p.capitalMinor)}</TableCell>
                   <TableCell className="text-right tabular-nums">{f.percent(p.ownershipBp)}</TableCell>
+                  <TableCell className="text-right">
+                    <RowActions
+                      label={t("rows.menu", { name: p.name })}
+                      items={[
+                        {
+                          kind: "link",
+                          label: t("rows.view"),
+                          href: tenantHref(tenant, `partners/${p.id}`),
+                          icon: "view",
+                        },
+                        canManage && {
+                          kind: "link",
+                          label: t("rows.edit"),
+                          href: tenantHref(tenant, `partners/${p.id}/?edit=1`),
+                          icon: "edit",
+                        },
+                      ]}
+                    />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
