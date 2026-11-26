@@ -13,6 +13,7 @@ import {
   approveTask,
   createProject,
   createTask,
+  deleteProject,
   deleteProjectTemplate,
   deleteTask,
   deleteTime,
@@ -24,6 +25,7 @@ import {
   setRate,
   updateProject,
   updateTask,
+  updateTime,
 } from "./service";
 import { parseTemplateTasks } from "./template-tasks";
 
@@ -72,6 +74,21 @@ export async function updateProjectAction(
     const { ctx, scope, raw, project } = await parseProject(slug, formData);
     await updateProject(db(), ctx, scope, fields.id().parse(raw.id), project);
   });
+}
+
+/** Deletes a project; with `back`, goes to the project list afterwards (from its own page). */
+export async function deleteProjectAction(
+  slug: string,
+  _p: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const state = await runAction(async () => {
+    const { ctx, scope } = await actionContext(slug, "projects.write");
+    const name = await deleteProject(db(), ctx, scope, fields.id().parse(formObject(formData).id));
+    return t("rows.deleted", { name });
+  });
+  if (state?.ok && formData.get("back")) redirect(`/${slug}/projects` as "/");
+  return state;
 }
 
 export async function setProjectMemberAction(
@@ -257,6 +274,33 @@ export async function logTimeAction(slug: string, _p: ActionState, formData: For
     const minutes = parseDuration(input.duration);
     if (minutes === null) throw new UserError(t("time.badDuration"));
     await logTime(db(), ctx, scope, { ...input, minutes });
+  });
+}
+
+export async function updateTimeAction(
+  slug: string,
+  _p: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return runAction(async () => {
+    const { ctx, scope } = await actionContext(slug, "time.write");
+    const input = z
+      .object({
+        id: fields.id(),
+        date: fields.date(),
+        duration: fields.required(20),
+        note: fields.text(1000),
+        billable: fields.checkbox(),
+      })
+      .parse(formObject(formData));
+    const minutes = parseDuration(input.duration);
+    if (minutes === null) throw new UserError(t("time.badDuration"));
+    await updateTime(db(), ctx, scope, input.id, {
+      date: input.date,
+      minutes,
+      note: input.note,
+      billable: input.billable,
+    });
   });
 }
 

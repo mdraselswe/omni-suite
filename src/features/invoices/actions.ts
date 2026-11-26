@@ -15,6 +15,7 @@ import { issueCreditNote, voidCreditNote } from "./credit-notes";
 import {
   createInvoice,
   createRecurring,
+  deleteInvoice,
   deleteRecurring,
   recordPayment,
   resendInvoice,
@@ -104,6 +105,21 @@ export async function voidInvoiceAction(
     const { ctx } = await actionContext(slug, "invoices.write");
     await voidInvoice(db(), ctx, fields.id().parse(formObject(formData).id));
   });
+}
+
+/** Deletes a draft; with `back`, goes to the invoice list afterwards (from its own page). */
+export async function deleteInvoiceAction(
+  slug: string,
+  _p: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const state = await runAction(async () => {
+    const { ctx } = await actionContext(slug, "invoices.write");
+    const number = await deleteInvoice(db(), ctx, fields.id().parse(formObject(formData).id));
+    return t("rows.deleted", { name: number });
+  });
+  if (state?.ok && formData.get("back")) redirect(`/${slug}/invoices` as "/");
+  return state;
 }
 
 export async function recordPaymentAction(

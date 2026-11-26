@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { t } from "@/i18n";
 import {
@@ -18,6 +19,7 @@ import { customFieldsFor } from "@/server/shared";
 import { clientSchema, parseClientImport } from "./import";
 import {
   createClient,
+  deleteClient,
   deleteTemplate,
   parseQuestionLines,
   saveTemplate,
@@ -54,6 +56,21 @@ export async function updateClientAction(
     const custom = customValues(await customFieldsFor(db(), ctx.tenant.id, "client"), raw);
     await updateClient(db(), ctx, id, { ...input, custom });
   });
+}
+
+/** Deletes an unused client; with `back`, goes to the client list afterwards (from its own page). */
+export async function deleteClientAction(
+  slug: string,
+  _p: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const state = await runAction(async () => {
+    const { ctx } = await actionContext(slug, "clients.write");
+    const name = await deleteClient(db(), ctx, fields.id().parse(formObject(formData).id));
+    return t("rows.deleted", { name });
+  });
+  if (state?.ok && formData.get("back")) redirect(`/${slug}/clients` as "/");
+  return state;
 }
 
 /** CSV import: columns name, email, phone, website, address, notes and cf_<key> custom fields. */

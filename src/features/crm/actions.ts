@@ -6,7 +6,8 @@ import { customValues, fields, formObject, runAction, type ActionState } from "@
 import { actionContext } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { customFieldsFor } from "@/server/shared";
-import { convertLead, createLead, moveLead, setLeadArchived, updateLead } from "./service";
+import { t } from "@/i18n";
+import { convertLead, createLead, deleteLead, moveLead, setLeadArchived, updateLead } from "./service";
 
 async function parseLead(slug: string, formData: FormData, permission: "leads.write") {
   const { ctx, scope } = await actionContext(slug, permission);
@@ -98,5 +99,17 @@ export async function archiveLeadAction(
       .object({ id: fields.id(), archived: z.enum(["true", "false"]) })
       .parse(formObject(formData));
     await setLeadArchived(db(), ctx, scope, id, archived === "true");
+  });
+}
+
+export async function deleteLeadAction(
+  slug: string,
+  _p: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return runAction(async () => {
+    const { ctx, scope } = await actionContext(slug, "leads.write");
+    const name = await deleteLead(db(), ctx, scope, fields.id().parse(formObject(formData).id));
+    return t("rows.deleted", { name });
   });
 }

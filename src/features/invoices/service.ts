@@ -19,6 +19,7 @@ import {
   recurringInvoices,
   timeEntries,
   transactions,
+  xeroLinks,
 } from "@/server/db/schema";
 import { matchesSearch } from "@/server/search";
 import { ensureShareToken, shareUrl } from "@/server/share-links";
@@ -441,6 +442,41 @@ export async function voidInvoice(database: Database, ctx: TenantContext, id: st
       entityId: id,
     });
     await markChanged(tx, ctx.tenant.id, "invoice", id);
+  });
+}
+
+/**
+ * Deletes a draft that was never sent (a sent invoice is voided instead, so the record stays).
+ * Time billed on it becomes unbilled again. Its number is not reused.
+ */
+export async function deleteInvoice(database: Database, ctx: TenantContext, id: string): Promise<string> {
+  return database.transaction(async (tx) => {
+    const inv = await loadInvoice(tx, ctx.tenant.id, id);
+    if (inv.status !== "draft") throw new UserError(t("rows.invoiceNotDraft"));
+    await tx
+      .update(timeEntries)
+      .set({ invoiceId: null })
+      .where(and(eq(timeEntries.tenantId, ctx.tenant.id), eq(timeEntries.invoiceId, id)));
+    await tx
+      .delete(xeroLinks)
+      .where(
+        and(
+          eq(xeroLinks.tenantId, ctx.tenant.id),
+          eq(xeroLinks.entityType, "invoice"),
+          eq(xeroLinks.entityId, id),
+        ),
+      );
+    await tx.delete(invoices).where(and(eq(invoices.id, id), eq(invoices.tenantId, ctx.tenant.id)));
+    await audit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.user.id,
+      action: "invoice.delete",
+      entityType: "invoice",
+      entityId: id,
+      data: { number: inv.number },
+    });
+    await markChanged(tx, ctx.tenant.id, "invoice", id, "delete");
+    return inv.number;
   });
 }
 

@@ -14,12 +14,17 @@ import {
   files,
   invitations,
   invoices,
+  memberships,
   onboardingRequests,
   onboardingTemplates,
   projectMembers,
   projects,
+  proposals,
+  recurringInvoices,
   rolePermissions,
   roles,
+  transactions,
+  xeroLinks,
 } from "@/server/db/schema";
 import type { Scope } from "@/server/rbac/resolve";
 import { matchesSearch } from "@/server/search";
@@ -160,6 +165,119 @@ export async function updateClient(
       data: input,
     });
     await markChanged(tx, ctx.tenant.id, "client", id);
+  });
+}
+
+/** What still points at a client, so deleting it would break history. Empty: safe to delete. */
+export async function clientUsage(tx: DbOrTx, tenantId: string, id: string): Promise<string[]> {
+  const exists = async (table: string, query: Promise<unknown[]>) =>
+    (await query).length > 0 ? [table] : [];
+  const checks = await Promise.all([
+    exists(
+      "proposals",
+      tx
+        .select({ id: proposals.id })
+        .from(proposals)
+        .where(and(eq(proposals.tenantId, tenantId), eq(proposals.clientId, id)))
+        .limit(1),
+    ),
+    exists(
+      "invoices",
+      tx
+        .select({ id: invoices.id })
+        .from(invoices)
+        .where(and(eq(invoices.tenantId, tenantId), eq(invoices.clientId, id)))
+        .limit(1),
+    ),
+    exists(
+      "recurring",
+      tx
+        .select({ id: recurringInvoices.id })
+        .from(recurringInvoices)
+        .where(and(eq(recurringInvoices.tenantId, tenantId), eq(recurringInvoices.clientId, id)))
+        .limit(1),
+    ),
+    exists(
+      "projects",
+      tx
+        .select({ id: projects.id })
+        .from(projects)
+        .where(and(eq(projects.tenantId, tenantId), eq(projects.clientId, id)))
+        .limit(1),
+    ),
+    exists(
+      "transactions",
+      tx
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(and(eq(transactions.tenantId, tenantId), eq(transactions.clientId, id)))
+        .limit(1),
+    ),
+    exists(
+      "files",
+      tx
+        .select({ id: files.id })
+        .from(files)
+        .where(and(eq(files.tenantId, tenantId), eq(files.entityType, "client"), eq(files.entityId, id)))
+        .limit(1),
+    ),
+    exists(
+      "portalUsers",
+      tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(and(eq(memberships.tenantId, tenantId), eq(memberships.clientId, id)))
+        .limit(1),
+    ),
+  ]);
+  return checks.flat();
+}
+
+/**
+ * Deletes a client that nothing refers to yet (added by mistake, a duplicate…). A client with
+ * work, money or portal users is kept: mark it inactive instead. Its leads stay, unlinked;
+ * onboarding forms go with it; open portal invitations are withdrawn.
+ */
+export async function deleteClient(database: Database, ctx: TenantContext, id: string): Promise<string> {
+  return database.transaction(async (tx) => {
+    const [client] = await tx
+      .select({ name: clients.name })
+      .from(clients)
+      .where(and(eq(clients.id, id), eq(clients.tenantId, ctx.tenant.id)))
+      .for("update");
+    if (!client) throw new UserError(t("clients.missing"));
+    if ((await clientUsage(tx, ctx.tenant.id, id)).length > 0) throw new UserError(t("rows.clientInUse"));
+    await tx
+      .update(invitations)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(invitations.tenantId, ctx.tenant.id),
+          eq(invitations.clientId, id),
+          isNull(invitations.acceptedAt),
+          isNull(invitations.revokedAt),
+        ),
+      );
+    await tx
+      .delete(xeroLinks)
+      .where(
+        and(
+          eq(xeroLinks.tenantId, ctx.tenant.id),
+          eq(xeroLinks.entityType, "client"),
+          eq(xeroLinks.entityId, id),
+        ),
+      );
+    await tx.delete(clients).where(and(eq(clients.id, id), eq(clients.tenantId, ctx.tenant.id)));
+    await audit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.user.id,
+      action: "client.delete",
+      entityType: "client",
+      entityId: id,
+      data: { name: client.name },
+    });
+    await markChanged(tx, ctx.tenant.id, "client", id, "delete");
+    return client.name;
   });
 }
 

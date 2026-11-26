@@ -12,6 +12,7 @@ import type { TenantContext } from "@/server/tenancy/context";
 import {
   billCurrency,
   createBill,
+  deleteBill,
   payBill,
   undoBillPayment,
   updateBill,
@@ -101,6 +102,21 @@ export async function voidBillAction(
     await voidBill(db(), ctx, fields.id().parse(formObject(formData).id));
     return t("bills.voided");
   });
+}
+
+/** Deletes an unpaid bill; with `back`, goes to the bill list afterwards (from its own page). */
+export async function deleteBillAction(
+  slug: string,
+  _p: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const state = await runAction(async () => {
+    const { ctx } = await actionContext(slug, "bills.write");
+    const supplier = await deleteBill(db(), ctx, fields.id().parse(formObject(formData).id));
+    return t("rows.deleted", { name: supplier });
+  });
+  if (state?.ok && formData.get("back")) redirect(`/${slug}/bills` as "/");
+  return state;
 }
 
 export async function payBillAction(slug: string, _p: ActionState, formData: FormData): Promise<ActionState> {

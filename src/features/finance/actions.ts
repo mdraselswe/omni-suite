@@ -13,6 +13,8 @@ import {
   createAccount,
   createCategory,
   accountCurrency,
+  deleteAccount,
+  deleteCategory,
   createTransaction,
   renameCategory,
   reopenPeriod,
@@ -136,6 +138,30 @@ export async function toggleAccountAction(
       .object({ id: fields.id(), name: fields.required(80), archived: z.enum(["true", "false"]) })
       .parse(formObject(formData));
     await updateAccount(db(), ctx, input.id, { name: input.name, archived: input.archived === "true" });
+  });
+}
+
+export async function deleteAccountAction(
+  slug: string,
+  _p: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return runAction(async () => {
+    const { ctx } = await actionContext(slug, "finance.write");
+    const name = await deleteAccount(db(), ctx, fields.id().parse(formObject(formData).id));
+    return t("rows.deleted", { name });
+  });
+}
+
+export async function deleteCategoryAction(
+  slug: string,
+  _p: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  return runAction(async () => {
+    const { ctx } = await actionContext(slug, "finance.write");
+    const name = await deleteCategory(db(), ctx, fields.id().parse(formObject(formData).id));
+    return t("rows.deleted", { name });
   });
 }
 

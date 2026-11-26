@@ -8,6 +8,7 @@ import { audit, markChanged } from "@/server/audit";
 import type { Database, DbOrTx } from "@/server/db";
 import {
   accounts,
+  bills,
   capitalContributions,
   categories,
   clients,
@@ -16,6 +17,7 @@ import {
   invoices,
   partners,
   periods,
+  stripeConnections,
   transactions,
 } from "@/server/db/schema";
 import { matchesSearch } from "@/server/search";
@@ -157,6 +159,45 @@ export async function updateAccount(
   });
 }
 
+/** Deletes an account nothing was ever recorded in (added by mistake). Used accounts are archived instead. */
+export async function deleteAccount(database: Database, ctx: TenantContext, id: string): Promise<string> {
+  return database.transaction(async (tx) => {
+    const [account] = await tx
+      .select({ name: accounts.name })
+      .from(accounts)
+      .where(and(eq(accounts.id, id), eq(accounts.tenantId, ctx.tenant.id)))
+      .for("update");
+    if (!account) throw new UserError(t("form.invalid"));
+    const [used] = await tx
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.tenantId, ctx.tenant.id),
+          or(eq(transactions.accountId, id), eq(transactions.toAccountId, id)),
+        ),
+      )
+      .limit(1);
+    const [stripe] = await tx
+      .select({ id: stripeConnections.tenantId })
+      .from(stripeConnections)
+      .where(eq(stripeConnections.accountId, id))
+      .limit(1);
+    if (used || stripe) throw new UserError(t("rows.accountInUse"));
+    await tx.delete(accounts).where(and(eq(accounts.id, id), eq(accounts.tenantId, ctx.tenant.id)));
+    await audit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.user.id,
+      action: "account.delete",
+      entityType: "account",
+      entityId: id,
+      data: { name: account.name },
+    });
+    await markChanged(tx, ctx.tenant.id, "account", id, "delete");
+    return account.name;
+  });
+}
+
 export async function listCategories(database: DbOrTx, tenantId: string, includeArchived = false) {
   return database
     .select()
@@ -228,6 +269,40 @@ export async function renameCategory(
       data: { name },
     });
     await markChanged(tx, ctx.tenant.id, "category", id);
+  });
+}
+
+/** Deletes a category no transaction or bill uses. Used categories are archived instead. */
+export async function deleteCategory(database: Database, ctx: TenantContext, id: string): Promise<string> {
+  return database.transaction(async (tx) => {
+    const [category] = await tx
+      .select({ name: categories.name })
+      .from(categories)
+      .where(and(eq(categories.id, id), eq(categories.tenantId, ctx.tenant.id)))
+      .for("update");
+    if (!category) throw new UserError(t("finance.categoryMissing"));
+    const [used] = await tx
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(and(eq(transactions.tenantId, ctx.tenant.id), eq(transactions.categoryId, id)))
+      .limit(1);
+    const [billed] = await tx
+      .select({ id: bills.id })
+      .from(bills)
+      .where(and(eq(bills.tenantId, ctx.tenant.id), eq(bills.categoryId, id)))
+      .limit(1);
+    if (used || billed) throw new UserError(t("rows.categoryInUse"));
+    await tx.delete(categories).where(and(eq(categories.id, id), eq(categories.tenantId, ctx.tenant.id)));
+    await audit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.user.id,
+      action: "category.delete",
+      entityType: "category",
+      entityId: id,
+      data: { name: category.name },
+    });
+    await markChanged(tx, ctx.tenant.id, "category", id, "delete");
+    return category.name;
   });
 }
 

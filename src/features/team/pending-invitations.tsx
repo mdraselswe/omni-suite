@@ -67,6 +67,7 @@ export function PendingInvitationList({
                 </ActionButton>
                 <ActionButton
                   action={revokeInvitationAction.bind(null, tenant)}
+                  destructive
                   values={{ id: inv.id }}
                   confirm={t("access.invite.revokeConfirm", { email: inv.email })}
                   variant="ghost"

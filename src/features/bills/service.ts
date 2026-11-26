@@ -253,6 +253,36 @@ export async function voidBill(database: Database, ctx: TenantContext, id: strin
   });
 }
 
+/**
+ * Deletes a bill that was never paid (entered twice, wrong supplier…), with its attached copy.
+ * Once a payment was recorded, even one undone later, the bill is voided instead.
+ */
+export async function deleteBill(database: Database, ctx: TenantContext, id: string): Promise<string> {
+  const { supplier, fileKey } = await database.transaction(async (tx) => {
+    const bill = await lockBill(tx, ctx.tenant.id, id);
+    const [paid] = await tx
+      .select({ id: billPayments.id })
+      .from(billPayments)
+      .where(and(eq(billPayments.tenantId, ctx.tenant.id), eq(billPayments.billId, id)))
+      .limit(1);
+    if (paid) throw new UserError(t("rows.billPaid"));
+    await tx.delete(bills).where(and(eq(bills.id, id), eq(bills.tenantId, ctx.tenant.id)));
+    await audit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.user.id,
+      action: "bill.delete",
+      entityType: "bill",
+      entityId: id,
+      data: { supplier: bill.supplier, totalMinor: bill.totalMinor.toString(), currency: bill.currency },
+    });
+    await markChanged(tx, ctx.tenant.id, "bill", id, "delete");
+    return bill;
+  });
+  // The stored copy goes once the row is gone (a failed removal only leaves an orphan file).
+  if (fileKey) await removeFile(fileKey).catch(() => undefined);
+  return supplier;
+}
+
 /* ─── Payments ─────────────────────────────────────────────────── */
 
 export type BillPaymentInput = {

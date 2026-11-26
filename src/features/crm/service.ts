@@ -342,6 +342,29 @@ export async function setLeadArchived(
   });
 }
 
+/** Deletes a lead for good (nothing else refers to leads; a converted client stays). */
+export async function deleteLead(
+  database: Database,
+  ctx: TenantContext,
+  scope: Scope,
+  id: string,
+): Promise<string> {
+  return database.transaction(async (tx) => {
+    const lead = await loadLead(tx, ctx, scope, id);
+    await tx.delete(leads).where(and(eq(leads.id, id), eq(leads.tenantId, ctx.tenant.id)));
+    await audit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.user.id,
+      action: "lead.delete",
+      entityType: "lead",
+      entityId: id,
+      data: { name: lead.name },
+    });
+    await markChanged(tx, ctx.tenant.id, "lead", id, "delete");
+    return lead.name;
+  });
+}
+
 /**
  * Open pipeline value and count (stages that are not won or lost), counting only
  * the leads this member may see ("own" scope: the leads they own).

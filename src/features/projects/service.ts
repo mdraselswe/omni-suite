@@ -10,6 +10,7 @@ import type { Database, DbOrTx } from "@/server/db";
 import {
   clients,
   comments,
+  files,
   invoices,
   memberRates,
   memberships,
@@ -266,6 +267,68 @@ export async function updateProject(
       data: { status: input.status },
     });
     await markChanged(tx, ctx.tenant.id, "project", id);
+  });
+}
+
+/**
+ * Deletes a project with its tasks, comments and logged time. Refused once time from it has
+ * been invoiced (the invoice lines came from it) or files are attached (delete those first).
+ */
+export async function deleteProject(
+  database: Database,
+  ctx: TenantContext,
+  scope: Scope,
+  id: string,
+): Promise<string> {
+  return database.transaction(async (tx) => {
+    const [project] = await tx
+      .select({ name: projects.name })
+      .from(projects)
+      .where(and(eq(projects.id, id), eq(projects.tenantId, ctx.tenant.id), projectScopeFilter(ctx, scope)))
+      .for("update");
+    if (!project) throw new UserError(t("projects.missing"));
+    const [billed] = await tx
+      .select({ id: timeEntries.id })
+      .from(timeEntries)
+      .where(
+        and(
+          eq(timeEntries.tenantId, ctx.tenant.id),
+          eq(timeEntries.projectId, id),
+          sql`${timeEntries.invoiceId} is not null`,
+        ),
+      )
+      .limit(1);
+    if (billed) throw new UserError(t("rows.projectBilled"));
+    const [file] = await tx
+      .select({ id: files.id })
+      .from(files)
+      .where(and(eq(files.tenantId, ctx.tenant.id), eq(files.entityType, "project"), eq(files.entityId, id)))
+      .limit(1);
+    if (file) throw new UserError(t("rows.projectFiles"));
+    const taskIds = tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.projectId, id));
+    await tx
+      .delete(comments)
+      .where(
+        and(
+          eq(comments.tenantId, ctx.tenant.id),
+          or(
+            and(eq(comments.entityType, "project"), eq(comments.entityId, id)),
+            and(eq(comments.entityType, "task"), inArray(comments.entityId, taskIds)),
+          ),
+        ),
+      );
+    // Tasks, members and time entries go with it (ON DELETE CASCADE).
+    await tx.delete(projects).where(and(eq(projects.id, id), eq(projects.tenantId, ctx.tenant.id)));
+    await audit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.user.id,
+      action: "project.delete",
+      entityType: "project",
+      entityId: id,
+      data: { name: project.name },
+    });
+    await markChanged(tx, ctx.tenant.id, "project", id, "delete");
+    return project.name;
   });
 }
 
@@ -989,6 +1052,43 @@ export async function logTime(
       })
       .returning({ id: timeEntries.id });
     if (row) await markChanged(tx, ctx.tenant.id, "time", row.id);
+  });
+}
+
+/** Corrects an entry not yet invoiced: day, duration, note and billable. Own entries unless scope is "all". */
+export async function updateTime(
+  database: Database,
+  ctx: TenantContext,
+  scope: Scope,
+  id: string,
+  input: { date: string; minutes: number; note: string; billable: boolean },
+) {
+  if (input.minutes <= 0 || input.minutes > 24 * 60) throw new UserError(t("time.badDuration"));
+  await database.transaction(async (tx) => {
+    const mine = and(
+      eq(timeEntries.id, id),
+      eq(timeEntries.tenantId, ctx.tenant.id),
+      scope === "all" ? undefined : eq(timeEntries.membershipId, ctx.membership.id),
+    );
+    // Billed time stays as invoiced.
+    const [row] = await tx
+      .update(timeEntries)
+      .set(input)
+      .where(and(mine, isNull(timeEntries.invoiceId)))
+      .returning({ id: timeEntries.id });
+    if (!row) {
+      const [billed] = await tx.select({ id: timeEntries.id }).from(timeEntries).where(mine);
+      throw new UserError(billed ? t("time.alreadyBilled") : t("tasks.notAssigned"));
+    }
+    await audit(tx, {
+      tenantId: ctx.tenant.id,
+      actorUserId: ctx.user.id,
+      action: "time.update",
+      entityType: "time",
+      entityId: id,
+      data: input,
+    });
+    await markChanged(tx, ctx.tenant.id, "time", id);
   });
 }
 
