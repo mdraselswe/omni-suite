@@ -14,6 +14,7 @@ import { enMoney } from "./en-money";
 import { enPayments } from "./en-payments";
 import { enPortalAccess } from "./en-portal-access";
 import { enPortalWork } from "./en-portal-work";
+import { enRows } from "./en-rows";
 import { enSecurity } from "./en-security";
 import { enAssistant } from "./en-assistant";
 import { enShare } from "./en-share";
@@ -55,6 +56,7 @@ export const en = {
   ...enImports,
   ...enShare,
   ...enAssistant,
+  ...enRows,
   "a11y.skip": "Skip to content",
   "nav.home": "Home",
   "nav.about": "About",

@@ -26,6 +26,7 @@ export function FormDialog({
   size = "default",
   icon = true,
   wide = false,
+  defaultOpen = false,
 }: {
   trigger: string;
   title: string;
@@ -37,10 +38,21 @@ export function FormDialog({
   size?: React.ComponentProps<typeof Button>["size"];
   icon?: boolean;
   wide?: boolean;
+  /** Open on arrival, e.g. "Edit" chosen from a table's row menu (`?edit=1`). */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  function change(next: boolean) {
+    setOpen(next);
+    // Drop `?edit=1` once closed, so a reload doesn't open the dialog again.
+    if (!next && defaultOpen) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("edit");
+      window.history.replaceState(null, "", url);
+    }
+  }
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogTrigger render={<Button variant={variant} size={size} />}>
         {icon ? <Plus aria-hidden="true" /> : null}
         {trigger}
@@ -52,7 +64,7 @@ export function FormDialog({
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
-        <ActionForm action={action} onSuccess={() => setOpen(false)}>
+        <ActionForm action={action} onSuccess={() => change(false)}>
           {children}
           <SubmitButton pendingLabel={t("form.saving")}>{submitLabel ?? t("form.save")}</SubmitButton>
         </ActionForm>
