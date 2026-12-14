@@ -2,8 +2,10 @@
 # Runs `next start` on port 3000; migrations apply on boot (AUTO_MIGRATE=true).
 FROM node:26-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
 WORKDIR /app
+# Node 25+ images no longer ship corepack: install the pnpm pinned in package.json's packageManager.
+COPY package.json ./
+RUN npm install -g "$(node -p "require('./package.json').packageManager")" && pnpm --version
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
