@@ -2,12 +2,12 @@
 
 এই গাইড শেষ করলে OmniSuite চলবে `https://omnisuite.shojashapta.com`-এ, মাসে ৳০ খরচে। অন্য ডোমেইন হলে সব জায়গায় শুধু ঠিকানাটা বদলে নেবেন।
 
-| অংশ            | কোথায়                                | ফ্রিতে কী পাবেন                  |
-| -------------- | ------------------------------------- | -------------------------------- |
-| অ্যাপ          | Render (free web service)             | ৫১২ MB RAM, মাসে ৭৫০ ঘণ্টা       |
+| অংশ            | কোথায়                                 | ফ্রিতে কী পাবেন                  |
+| -------------- | ------------------------------------- | ------------------------------- |
+| অ্যাপ           | Render (free web service)             | ৫১২ MB RAM, মাসে ৭৫০ ঘণ্টা       |
 | ডাটাবেস        | Neon (free)                           | ১ GB Postgres, মাসে ১০০ CU-ঘণ্টা |
 | আপলোড করা ফাইল | Neon Object storage (বা Backblaze B2) | ৫ GB (B2: ১০ GB) ফ্রি            |
-| ইমেইল          | Brevo (free)                          | দিনে ৩০০ ইমেইল                   |
+| ইমেইল          | Brevo (free)                          | দিনে ৩০০ ইমেইল                  |
 
 **যা জেনে রাখবেন:**
 
@@ -84,13 +84,12 @@ Render-এর ফ্রি প্ল্যান সাধারণ ইমেই
 1. [brevo.com](https://www.brevo.com)-এ সাইনআপ করুন।
 2. **Senders, Domains & Dedicated IPs → Domains → Add a domain** → `shojashapta.com`। Brevo যে DNS রেকর্ডগুলো (TXT, DKIM) দেখাবে, সেগুলো `shojashapta.com`-এর DNS-এ যোগ করে verify করুন। না করলে মেইল spam-এ যাবে।
 3. **SMTP & API → SMTP** থেকে login (একটা ইমেইলের মতো দেখতে) আর **SMTP key** নিন।
-4. `SMTP_URL` বানান:
-   ```
-   smtp://LOGIN:SMTP_KEY@smtp-relay.brevo.com:2525
-   ```
-   Login-এ `@` থাকলে সেটাকে `%40` লিখুন। যেমন `abc@smtp-brevo.com` হবে `abc%40smtp-brevo.com`।
+4. Render-এ তিনটা ঘর:
+   - `SMTP_URL` = `smtp://smtp-relay.brevo.com:2525` (blueprint নিজেই বসায়)
+   - `SMTP_USER` = Brevo-র login (যেমন `abc@smtp-brevo.com`)
+   - `SMTP_PASSWORD` = SMTP key (`xsmtpsib-...`), নিজের ঘরে, কোনো URL-encoding লাগে না
 
-→ নোটে লিখুন: **SMTP_URL**, আর **MAIL_FROM** = `OmniSuite <no-reply@shojashapta.com>`
+→ নোটে লিখুন: **SMTP_USER**, **SMTP_PASSWORD**, আর **MAIL_FROM** = `OmniSuite <no-reply@shojashapta.com>`
 
 ## ৫. Google Sign-in (OAuth)
 
@@ -109,16 +108,16 @@ Render-এর ফ্রি প্ল্যান সাধারণ ইমেই
 2. **New → Blueprint** → `omni-suite` রিপো বেছে নিন। Render নিজে থেকে রিপোর `render.yaml` পড়বে।
 3. Render মানগুলো চাইবে। এভাবে বসান:
 
-| Key                                                                                 | মান                                              |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `APP_URL`                                                                           | `https://omnisuite.shojashapta.com`              |
-| `NEXT_PUBLIC_SITE_URL`                                                              | `https://omnisuite.shojashapta.com`              |
-| `DATABASE_URL`                                                                      | ধাপ ২                                            |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                          | ধাপ ৫                                            |
+| Key                                                                                 | মান                                            |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `APP_URL`                                                                           | `https://omnisuite.shojashapta.com`            |
+| `NEXT_PUBLIC_SITE_URL`                                                              | `https://omnisuite.shojashapta.com`            |
+| `DATABASE_URL`                                                                      | ধাপ ২                                          |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                          | ধাপ ৫                                          |
 | `PLATFORM_ADMIN_EMAILS`                                                             | আপনার ও পার্টনারের Google ইমেইল, কমা দিয়ে আলাদা |
-| `SMTP_URL`, `MAIL_FROM`                                                             | ধাপ ৪                                            |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | ধাপ ৩                                            |
-| `CUSTOM_DOMAIN_TARGET`                                                              | `omnisuite.shojashapta.com`                      |
+| `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`                                           | ধাপ ৪                                          |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | ধাপ ৩                                          |
+| `CUSTOM_DOMAIN_TARGET`                                                              | `omnisuite.shojashapta.com`                    |
 
 `BETTER_AUTH_SECRET` আর `ENCRYPTION_KEY` Render নিজেই random বানাবে। **এগুলো পরে কখনো বদলাবেন না।** `ENCRYPTION_KEY` বদলালে সংরক্ষিত token আর পড়া যাবে না।
 
@@ -163,11 +162,11 @@ Neon-এর ফ্রি প্ল্যানে মাত্র কয়ে�
 
 ## সমস্যা হলে (Render → Logs)
 
-| Log-এ যা দেখবেন                          | কী করবেন                                                                                         |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `FILE_STORAGE=s3 needs S3_...`           | ধাপ ৩-এর মানগুলো Render-এর Environment-এ বসান                                                    |
-| `Database migration failed`              | `DATABASE_URL` ঠিক আছে কিনা, শেষে `?sslmode=require` আছে কিনা দেখুন                              |
-| `S3 upload failed: 403`                  | B2 key-টা ওই bucket-এর জন্য Read and Write কিনা, আর `S3_REGION` endpoint-এর সাথে মেলে কিনা দেখুন |
-| `Ran out of memory` বা বারবার restart    | ফ্রি ৫১২ MB যথেষ্ট হচ্ছে না। Render Starter প্ল্যান বা VPS-এ যান (`docs/deployment.md`)          |
-| Google sign-in-এ `redirect_uri_mismatch` | ধাপ ৫-এর redirect URI হুবহু মিলিয়ে দেখুন                                                        |
-| ইমেইল যাচ্ছে না                          | `SMTP_URL`-এ port `2525` আছে কিনা, আর login-এর `@` → `%40` করা হয়েছে কিনা দেখুন                 |
+| Log-এ যা দেখবেন                          | কী করবেন                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `FILE_STORAGE=s3 needs S3_...`           | ধাপ ৩-এর মানগুলো Render-এর Environment-এ বসান                                                                        |
+| `Database migration failed`              | `DATABASE_URL` ঠিক আছে কিনা, শেষে `?sslmode=require` আছে কিনা দেখুন                                                  |
+| `S3 upload failed: 403`                  | B2 key-টা ওই bucket-এর জন্য Read and Write কিনা, আর `S3_REGION` endpoint-এর সাথে মেলে কিনা দেখুন                      |
+| `Ran out of memory` বা বারবার restart    | ফ্রি ৫১২ MB যথেষ্ট হচ্ছে না। Render Starter প্ল্যান বা VPS-এ যান (`docs/deployment.md`)                                  |
+| Google sign-in-এ `redirect_uri_mismatch` | ধাপ ৫-এর redirect URI হুবহু মিলিয়ে দেখুন                                                                               |
+| ইমেইল যাচ্ছে না                           | `SMTP_URL`-এ port `2525` আছে কিনা, আর `SMTP_USER`/`SMTP_PASSWORD` ঠিক আছে কিনা দেখুন (log-এ `535` মানে key/login ভুল) |

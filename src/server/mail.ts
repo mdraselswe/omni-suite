@@ -1,11 +1,12 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { serverEnv } from "@/config/env";
+import { smtpOptions } from "@/lib/smtp";
 
 const globalForMail = globalThis as unknown as { __omnisuiteMail?: Transporter };
 
 function transport(): Transporter {
-  globalForMail.__omnisuiteMail ??= nodemailer.createTransport(serverEnv().SMTP_URL);
+  globalForMail.__omnisuiteMail ??= nodemailer.createTransport(smtpOptions(serverEnv()));
   return globalForMail.__omnisuiteMail;
 }
 

@@ -62,6 +62,9 @@ const serverSchema = z.object({
   ENCRYPTION_KEY: z.string().default(DEV_SECRETS.ENCRYPTION_KEY),
   /** SMTP connection string. Mailpit locally: smtp://localhost:1025 */
   SMTP_URL: z.string().default("smtp://localhost:1025"),
+  /** Optional SMTP login and key; when set they replace any credentials in SMTP_URL. */
+  SMTP_USER: z.string().default(""),
+  SMTP_PASSWORD: z.string().default(""),
   MAIL_FROM: z.string().default("OmniSuite <no-reply@localhost>"),
   /**
    * Where uploads live: "disk" (FILE_STORAGE_DIR, one VPS) or "s3" (any S3-compatible
