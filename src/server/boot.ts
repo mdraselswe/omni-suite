@@ -1,5 +1,6 @@
 import "server-only";
 import { insecureSecrets, MIN_SECRET_LENGTH, serverEnv, weakSecrets } from "@/config/env";
+import { missingS3Settings } from "@/lib/object-storage";
 import { revokeLegacyBoundSessions } from "@/server/auth/handoff-access";
 import { db } from "@/server/db";
 import { runMigrations } from "@/server/db/migrate";
@@ -31,6 +32,12 @@ export async function boot(): Promise<void> {
       `${weak.join(" and ")} too weak: ENCRYPTION_KEY must be 32 random bytes (base64), ` +
         `secrets at least ${MIN_SECRET_LENGTH} random characters. See .env.example.`,
     );
+  }
+  if (env.FILE_STORAGE === "s3") {
+    const missing = missingS3Settings(env);
+    if (missing.length > 0) {
+      fatal(`FILE_STORAGE=s3 needs ${missing.join(", ")}. See .env.example.`);
+    }
   }
   if (env.AUTO_MIGRATE) {
     try {

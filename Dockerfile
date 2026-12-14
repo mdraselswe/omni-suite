@@ -10,6 +10,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
+# Public URL inlined at build time (Render passes service env vars as build args). Optional.
+ARG NEXT_PUBLIC_SITE_URL
 COPY . .
 RUN pnpm build && pnpm prune --prod
 

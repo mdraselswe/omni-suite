@@ -63,8 +63,21 @@ const serverSchema = z.object({
   /** SMTP connection string. Mailpit locally: smtp://localhost:1025 */
   SMTP_URL: z.string().default("smtp://localhost:1025"),
   MAIL_FROM: z.string().default("OmniSuite <no-reply@localhost>"),
-  /** Where uploaded files are stored on disk. */
+  /**
+   * Where uploads live: "disk" (FILE_STORAGE_DIR, one VPS) or "s3" (any S3-compatible
+   * bucket: Backblaze B2, Cloudflare R2, Supabase Storage). Use s3 on hosts whose disk
+   * is wiped on restart, such as Render's free plan.
+   */
+  FILE_STORAGE: z.enum(["disk", "s3"]).default("disk"),
+  /** Where uploaded files are stored on disk (FILE_STORAGE=disk). */
   FILE_STORAGE_DIR: z.string().default("./storage"),
+  /** S3-compatible endpoint, e.g. https://s3.us-east-005.backblazeb2.com (FILE_STORAGE=s3). */
+  S3_ENDPOINT: z.url().optional(),
+  /** Signing region: the bucket's region (B2 "us-east-005", Supabase "ap-southeast-1"); R2 uses "auto". */
+  S3_REGION: z.string().default("auto"),
+  S3_BUCKET: z.string().default(""),
+  S3_ACCESS_KEY_ID: z.string().default(""),
+  S3_SECRET_ACCESS_KEY: z.string().default(""),
   /**
    * Trust X-Forwarded-Host for the request's host (only behind a proxy that
    * rewrites Host and always sets this header). Caddy keeps Host: leave off.

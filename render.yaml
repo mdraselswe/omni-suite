@@ -1,0 +1,69 @@
+# Render Blueprint: OmniSuite on Render's free web service, with Postgres on Neon and uploads
+# in an S3-compatible bucket (the free plan's disk is wiped on every restart and spin-down).
+# Step by step in Bangla: docs/deploy-render-bn.md. VPS deployment: docs/deployment.md.
+# Values marked `sync: false` are asked for once, when the Blueprint is first created.
+services:
+  - type: web
+    name: omnisuite
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true
+    envVars:
+      # The image runs `next start -p 3000`.
+      - key: PORT
+        value: "3000"
+      # The free plan has 512 MB of RAM: keep Node's heap under it.
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
+      # Public address, no trailing slash (e.g. https://omnisuite.example.com).
+      - key: APP_URL
+        sync: false
+      # Same address; built into the page metadata at build time.
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      # Neon connection string (the direct one, not "-pooler"), with ?sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+      # Random base64 256-bit values: right for both secrets.
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: PLATFORM_ADMIN_EMAILS
+        sync: false
+      # Render's free plan blocks ports 25, 465 and 587: use a provider's alternative
+      # port, e.g. smtp://LOGIN:KEY@smtp-relay.brevo.com:2525
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: AUTH_EMAIL_PASSWORD
+        value: "true"
+      - key: DEV_LOGIN
+        value: "false"
+      - key: AUTO_MIGRATE
+        value: "true"
+      # Jobs run while the service is awake; a sleeping service catches up when it wakes.
+      - key: WORKER_ENABLED
+        value: "true"
+      - key: FILE_STORAGE
+        value: s3
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      # Tenant custom domains need Caddy (VPS setup); here they are added by hand in Render.
+      - key: CUSTOM_DOMAIN_TARGET
+        sync: false
